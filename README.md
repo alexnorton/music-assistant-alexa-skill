@@ -12,6 +12,36 @@ provider. The playback mechanism was inspired by the
 
 ## How it works
 
+```mermaid
+sequenceDiagram
+    participant MA as Music Assistant
+    participant HA as Home Assistant
+    participant Skill as Skill backend
+    participant Alexa
+    participant Echo
+
+    MA->>HA: play_media with stream URL
+    HA->>Skill: POST /streams/{alias}
+    Skill-->>HA: Stream staged (204)
+    alt Automatic invocation
+        HA->>Alexa: Send text command to open skill
+    else Manual invocation
+        Echo->>Alexa: Voice request to open skill
+    end
+    Alexa->>Skill: Signed POST /alexa with device ID
+    Skill-->>Alexa: AudioPlayer.Play with HTTPS URL
+    Alexa->>Echo: Play stream
+    Echo->>MA: Request audio via reverse proxy
+    MA-->>Echo: MP3 audio via reverse proxy
+    Echo->>Alexa: Playback state changes
+    Alexa->>Skill: Signed AudioPlayer events
+    loop Every 2 seconds
+        HA->>Skill: GET /streams
+        Skill-->>HA: Playing or idle per speaker
+    end
+    HA-->>MA: Universal player state changes
+```
+
 1. MA's Home Assistant Media Players provider calls `play_media` on a Universal
    player. HA submits the generated stream URL to the skill's private API.
 2. Opening the skill identifies the Echo by its skill-specific device ID.
