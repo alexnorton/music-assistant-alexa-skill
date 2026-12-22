@@ -5,15 +5,25 @@ import logging
 import os
 import re
 import secrets
+import warnings
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from ask_sdk_core.serialize import DefaultSerializer
 from ask_sdk_model import RequestEnvelope
 from ask_sdk_webservice_support.verifier import RequestVerifier, TimestampVerifier
+from cryptography.utils import CryptographyDeprecationWarning
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, TypeAdapter
+
+# ASK still reads the legacy certificate validity properties on each request.
+warnings.filterwarnings(
+    "ignore",
+    message=r"Properties that return a naïve datetime object .*not_valid_(before|after)_utc\.$",
+    category=CryptographyDeprecationWarning,
+    module=r"ask_sdk_webservice_support\.verifier$",
+)
 
 app = FastAPI(openapi_url=None, redirect_slashes=False)
 log = logging.getLogger("uvicorn.error")
