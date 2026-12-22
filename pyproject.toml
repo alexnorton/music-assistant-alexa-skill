@@ -1,0 +1,15 @@
+[project]
+name = "alexa-skill"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = ["ask-sdk-webservice-support", "fastapi", "uvicorn"]
+
+[project.optional-dependencies]
+queue = ["music-assistant-client"]
+
+[dependency-groups]
+dev = ["httpx"]
+
+[tool.uv]
+# PyPI oscrypto 1.3.0 cannot detect OpenSSL versions with two-digit patches.
+override-dependencies = ["oscrypto @ https://github.com/wbond/oscrypto/archive/76bfdcb7285d856c44f8d0fbafe0ecca1c6d2f8b.zip"]

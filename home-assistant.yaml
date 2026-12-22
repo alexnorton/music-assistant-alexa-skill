@@ -1,0 +1,69 @@
+# Merge into configuration.yaml or include as a Home Assistant package.
+rest_command:
+  stage_echo_stream:
+    url: "http://127.0.0.1:18095/streams/{{ speaker }}"
+    method: POST
+    headers:
+      Authorization: !secret echo_stream_authorization
+    content_type: application/json
+    payload: '{{ {"url": stream_url} | to_json }}'
+
+script:
+  play_echo_stream:
+    mode: parallel
+    sequence:
+      - action: rest_command.stage_echo_stream
+        data:
+          speaker: "{{ speaker }}"
+          stream_url: "{{ stream_url }}"
+        response_variable: staged
+      - condition: template
+        value_template: "{{ staged.status == 204 and invoke | default(false) }}"
+      - action: alexa_devices.send_text_command
+        data:
+          device_id: "{{ echo_device }}"
+          text_command: "open home tunes"
+
+rest:
+  - resource: http://127.0.0.1:18095/streams
+    headers:
+      Authorization: !secret echo_stream_authorization
+    scan_interval: 2
+    sensor:
+      - name: Speaker One Playback
+        unique_id: speaker_one_playback
+        value_template: "{{ value_json.speaker_one }}"
+
+media_player:
+  - platform: universal
+    name: Speaker One Music
+    unique_id: speaker_one_music_bridge
+    # No children: inheriting native Play/Pause can reopen an expired flow URL.
+    state_template: "{{ states('sensor.speaker_one_playback') }}"
+    attributes:
+      volume_level: media_player.example_echo|volume_level
+      is_volume_muted: media_player.example_echo|is_volume_muted
+    commands:
+      volume_set:
+        action: media_player.volume_set
+        target:
+          entity_id: media_player.example_echo
+        data:
+          volume_level: "{{ volume_level }}"
+      volume_mute:
+        action: media_player.volume_mute
+        target:
+          entity_id: media_player.example_echo
+        data:
+          is_volume_muted: "{{ is_volume_muted }}"
+      media_stop:
+        action: media_player.media_stop
+        target:
+          entity_id: media_player.example_echo
+      play_media:
+        action: script.play_echo_stream
+        data:
+          speaker: speaker_one
+          stream_url: "{{ media_content_id }}"
+          invoke: true
+          echo_device: "{{ device_id('media_player.example_echo') }}"

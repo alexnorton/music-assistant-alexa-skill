@@ -1,0 +1,12 @@
+services:
+  alexa-skill:
+    build:
+      context: .
+      args:
+        QUEUE: "true"
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:18095:8000"
+    extra_hosts:
+      - host.docker.internal:host-gateway
