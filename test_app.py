@@ -4,15 +4,20 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
-os.environ.update(
-    SKILL_ID="skill",
-    API_TOKEN="secret",
-    STREAM_HOST="music.example.org",
-    DEVICES='{"one":"A","two":"B"}',
-    MA_TOKEN="",
+env = {
+    "SKILL_ID": "skill",
+    "API_TOKEN": "secret",
+    "STREAM_HOST": "music.example.org",
+    "DEVICES": '{"one":"A","two":"B"}',
+}
+with patch.dict(os.environ, env, clear=True):
+    import app
+
+queue_settings = app.Settings.model_validate(
+    env | {"MA_TOKEN": "private-token", "MA_URL": "http://ma:8095"}
 )
-import app
 
 client = TestClient(app.app)
 url = "http://ma:8097/flow/session/queue/item/media_player.one.mp3?a=x%2By"
@@ -41,6 +46,57 @@ def start(alias="one", device="A", source=url):
     return stream
 
 
+class SettingsTest(unittest.TestCase):
+    def test_environment(self):
+        settings = app.Settings.model_validate(
+            env | {"SKILL_ID": " skill ", "MA_TOKEN": "", "PATH": "/bin"}
+        )
+        self.assertEqual(settings.skill_id, "skill")
+        self.assertEqual(settings.devices, {"one": "A", "two": "B"})
+        self.assertIsNone(settings.ma_token)
+        self.assertNotIn("private-token", repr(queue_settings))
+        self.assertNotIn("secret", queue_settings.model_dump_json())
+
+    def test_required_fields(self):
+        for key in env:
+            for value in (None, "  "):
+                config = env.copy()
+                if value is None:
+                    del config[key]
+                else:
+                    config[key] = value
+                with (
+                    self.subTest(key=key, value=value),
+                    self.assertRaises(ValidationError) as error,
+                ):
+                    app.Settings.model_validate(config)
+                self.assertIn(key, str(error.exception))
+                self.assertNotIn("secret", str(error.exception))
+
+    def test_invalid_devices(self):
+        for value in ("bad-json", "{}", '{" ":"A"}', '{"one":" "}', '{"one":"A","two":"A"}'):
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                app.Settings.model_validate(env | {"DEVICES": value})
+
+    def test_invalid_stream_host(self):
+        for host in ("https://ma", "ma:8097", "ma/path", "ma..org", "-ma.org", "ma_.org", "a" * 64):
+            with self.subTest(host=host), self.assertRaises(ValidationError):
+                app.Settings.model_validate(env | {"STREAM_HOST": host})
+
+    def test_queue_configuration(self):
+        self.assertIsNone(app.Settings.model_validate(env | {"MA_URL": "http://ma:8095"}).ma_token)
+        for invalid in (
+            {"MA_TOKEN": "private-token"},
+            {"MA_URL": "ftp://ma"},
+            {"MA_URL": "invalid"},
+            {"MA_URL": "https://user:private-token@ma"},
+            {"MA_URL": "https://ma?token=private-token"},
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(ValidationError) as error:
+                app.Settings.model_validate(env | invalid)
+            self.assertNotIn("private-token", str(error.exception))
+
+
 class AccessTest(unittest.TestCase):
     def setUp(self):
         app.streams.clear()
@@ -67,7 +123,9 @@ class AccessTest(unittest.TestCase):
             url + "#fragment",
         ):
             with self.subTest(source=source):
-                self.assertEqual(stage(source=source).status_code, 400)
+                response = stage(source=source)
+                self.assertEqual(response.status_code, 400)
+                self.assertNotIn(source, response.text)
         self.assertFalse(app.streams)
 
     def test_unsigned_request(self):
@@ -138,7 +196,7 @@ class PlaybackTest(unittest.TestCase):
         self.assertNotIn("session", str(logs.output))
         self.assertNotIn("one", app.streams)
 
-    @patch.dict(os.environ, MA_TOKEN="test")
+    @patch.object(app, "settings", queue_settings)
     def test_queue_commands(self):
         token = start()["token"]
         with patch("app.control") as control:
@@ -152,7 +210,7 @@ class PlaybackTest(unittest.TestCase):
             control.assert_awaited_once_with("queue", "resume")
             self.assertNotIn("AudioPlayer.Play", response.text)
 
-    @patch.dict(os.environ, MA_TOKEN="private-token", MA_URL="http://ma:8095")
+    @patch.object(app, "settings", queue_settings)
     def test_connection_failure_does_not_log_credentials(self):
         start()
         with (

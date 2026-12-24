@@ -155,8 +155,9 @@ Buffering can affect the exact resume position. Live radio rejoins live.
 ### Optional voice queue controls
 
 For voice pause, resume, next and previous, set `MA_TOKEN` to an MA access token
-with queue control and set `MA_URL` to the internal MA server address reachable
-from Docker (normally port 8095). Recreate the container. Automatic invocation
+with queue control and set `MA_URL` to the HTTP or HTTPS base URL reachable
+from Docker (normally port 8095). Keep credentials out of the URL. The backend
+validates these settings at startup. Recreate the container. Automatic invocation
 lets HA open the replacement stream hands-free. Without this token, voice pause
 stops the audio and you resume from MA. The Compose example includes the client.
 Set the build argument `QUEUE` to `"false"` and rebuild to omit it.

@@ -2,7 +2,7 @@
 name = "alexa-skill"
 version = "0.1.0"
 requires-python = ">=3.13,<3.14"
-dependencies = ["ask-sdk-webservice-support", "fastapi", "uvicorn"]
+dependencies = ["ask-sdk-webservice-support", "fastapi", "pydantic>=2", "uvicorn"]
 
 [project.optional-dependencies]
 queue = ["music-assistant-client"]

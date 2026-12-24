@@ -74,6 +74,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "ask-sdk-webservice-support" },
     { name = "fastapi" },
+    { name = "pydantic" },
     { name = "uvicorn" },
 ]
 
@@ -95,6 +96,7 @@ requires-dist = [
     { name = "ask-sdk-webservice-support" },
     { name = "fastapi" },
     { name = "music-assistant-client", marker = "extra == 'queue'" },
+    { name = "pydantic", specifier = ">=2" },
     { name = "uvicorn" },
 ]
 provides-extras = ["queue"]

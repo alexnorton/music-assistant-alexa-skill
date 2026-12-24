@@ -7,7 +7,7 @@ import re
 import secrets
 import warnings
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Self
 from urllib.parse import urlsplit
 
 from ask_sdk_core.serialize import DefaultSerializer
@@ -16,7 +16,16 @@ from ask_sdk_webservice_support.verifier import RequestVerifier, TimestampVerifi
 from cryptography.utils import CryptographyDeprecationWarning
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, TypeAdapter
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    Json,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 
 # ASK still reads the legacy certificate validity properties on each request.
 warnings.filterwarnings(
@@ -28,19 +37,56 @@ warnings.filterwarnings(
 
 app = FastAPI(openapi_url=None, redirect_slashes=False)
 log = logging.getLogger("uvicorn.error")
-skill_id = os.environ["SKILL_ID"].strip()
-authorization = "Bearer " + os.environ["API_TOKEN"]
-host = os.environ["STREAM_HOST"]
-devices = TypeAdapter(dict[str, str]).validate_json(os.environ["DEVICES"])
-aliases = {device: alias for alias, device in devices.items()}
-if (
-    not skill_id
-    or not os.environ["API_TOKEN"].strip()
-    or not re.fullmatch(r"[\w.-]+", host, re.ASCII)
-):
-    raise ValueError("Set SKILL_ID, API_TOKEN and a bare STREAM_HOST")
-if not devices or len(aliases) != len(devices) or not all([*devices, *aliases]):
-    raise ValueError("Map each alias to a distinct Alexa device ID")
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(
+        alias_generator=str.upper,
+        str_strip_whitespace=True,
+        str_min_length=1,
+        frozen=True,
+        hide_input_in_errors=True,
+    )
+
+    skill_id: str
+    api_token: SecretStr
+    stream_host: str = Field(max_length=253)
+    devices: Json[dict[str, str]] = Field(min_length=1)
+    ma_url: AnyHttpUrl | None = None
+    ma_token: SecretStr | None = None
+
+    @field_validator("api_token", "ma_token", mode="before")
+    @classmethod
+    def strip_token(cls, value: str) -> str | None:
+        return value.strip() or None
+
+    @field_validator("stream_host")
+    @classmethod
+    def bare_hostname(cls, value: str) -> str:
+        label = r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+        if not all(re.fullmatch(label, part) for part in value.split(".")):
+            raise ValueError("Expected a bare streaming hostname")
+        return value
+
+    @field_validator("devices")
+    @classmethod
+    def distinct_devices(cls, devices: dict[str, str]) -> dict[str, str]:
+        if len(set(devices.values())) != len(devices):
+            raise ValueError("Each speaker needs a distinct Alexa device ID")
+        return devices
+
+    @model_validator(mode="after")
+    def queue_config(self) -> Self:
+        if self.ma_token and not self.ma_url:
+            raise ValueError("MA_TOKEN requires MA_URL")
+        url = self.ma_url
+        if url and (url.username or url.password or url.query or url.fragment):
+            raise ValueError("MA_URL must be a base URL without credentials, query or fragment")
+        return self
+
+
+settings = Settings.model_validate(os.environ)
+aliases = {device: alias for alias, device in settings.devices.items()}
 
 signature = RequestVerifier()
 timestamp = TimestampVerifier()
@@ -61,10 +107,34 @@ streams: dict[str, Stream] = {}
 class Submission(BaseModel):
     url: str
 
+    @field_validator("url")
+    @classmethod
+    def validate_stream(cls, value: str) -> str:
+        # Keep the private API's 400 response without echoing stream URLs.
+        try:
+            url = urlsplit(value)
+        except ValueError:
+            raise HTTPException(400, "Invalid URL") from None
+        match = re.fullmatch(
+            r"/(?:flow|single)/[\w.-]+/[\w.-]+/(?:pos/\d+|[\w.-]+)/[\w.-]+\.mp3",
+            url.path,
+            re.ASCII,
+        )
+        if (
+            url.scheme not in {"http", "https"}
+            or not url.hostname
+            or not match
+            or url.fragment
+            or {"..", "."}.intersection(url.path.split("/"))
+        ):
+            raise HTTPException(400, "Expected a Music Assistant MP3 queue URL")
+        return value
+
 
 async def authenticate(request: Request) -> None:
     if not secrets.compare_digest(
-        request.headers.get("authorization", "").encode(), authorization.encode()
+        request.headers.get("authorization", "").encode(),
+        f"Bearer {settings.api_token.get_secret_value()}".encode(),
     ):
         raise HTTPException(401, "Unauthorized")
 
@@ -74,32 +144,18 @@ async def states() -> dict[str, str]:
     # Report the renderer only. MA keeps the queue paused while the Echo is idle.
     return {
         alias: "playing" if alias in streams and streams[alias].state == "playing" else "idle"
-        for alias in devices
+        for alias in settings.devices
     }
 
 
 @app.post("/streams/{alias}", status_code=204, dependencies=[Depends(authenticate)])
 async def stage(alias: str, submission: Submission) -> None:
-    if alias not in devices:
+    if alias not in settings.devices:
         raise HTTPException(404, "Unknown device")
-    try:
-        url = urlsplit(submission.url)
-    except ValueError:
-        raise HTTPException(400, "Invalid URL") from None
-    match = re.fullmatch(
-        r"/(?:flow|single)/[\w.-]+/([\w.-]+)/(?:pos/\d+|[\w.-]+)/[\w.-]+\.mp3",
-        url.path,
-        re.ASCII,
+    url = urlsplit(submission.url)
+    streams[alias] = Stream(
+        url._replace(scheme="https", netloc=settings.stream_host).geturl(), url.path.split("/")[3]
     )
-    if (
-        url.scheme not in {"http", "https"}
-        or not url.hostname
-        or not match
-        or url.fragment
-        or {"..", "."}.intersection(url.path.split("/"))
-    ):
-        raise HTTPException(400, "Expected a Music Assistant MP3 queue URL")
-    streams[alias] = Stream(url._replace(scheme="https", netloc=host).geturl(), match[1])
 
 
 def verify(headers, body: bytes):
@@ -110,9 +166,9 @@ def verify(headers, body: bytes):
         signature.verify(headers, raw, None)
         envelope = serializer.deserialize(raw, RequestEnvelope)
         timestamp.verify(headers, raw, envelope)
-        if envelope.context.system.application.application_id != skill_id:
+        if envelope.context.system.application.application_id != settings.skill_id:
             raise ValueError
-        if envelope.session and envelope.session.application.application_id != skill_id:
+        if envelope.session and envelope.session.application.application_id != settings.skill_id:
             raise ValueError
         return envelope.context.system.device.device_id, envelope.request
     except Exception as exc:
@@ -130,12 +186,14 @@ def reply(directive=None, speech=None):
 
 async def control(queue: str, command: Literal["pause", "resume", "next", "previous"]) -> None:
     # Resume and skip can invoke this skill again through HA. Return to Alexa first.
+    if not settings.ma_token or not settings.ma_url:
+        return
     try:
         from music_assistant_client import MusicAssistantClient
 
         async with asyncio.timeout(15):
             async with MusicAssistantClient(
-                os.environ["MA_URL"], None, token=os.environ["MA_TOKEN"]
+                str(settings.ma_url), None, token=settings.ma_token.get_secret_value()
             ) as ma:
                 await getattr(ma.player_queues, command)(queue)
     except Exception as exc:  # noqa: BLE001 - keep client secrets out of background task tracebacks
@@ -169,7 +227,6 @@ async def alexa(request: Request, tasks: BackgroundTasks):
         log.info("Unmapped Alexa device ID: %s", device)
         return reply(speech="This speaker is not configured.")
     action = event.intent.name if kind == "IntentRequest" else kind
-    can_control = bool(os.getenv("MA_TOKEN"))
     match action:
         case (
             "LaunchRequest"
@@ -183,7 +240,7 @@ async def alexa(request: Request, tasks: BackgroundTasks):
             if stream.state != "staged":
                 if stream.state != "stopped":
                     return reply()
-                if not can_control:
+                if not settings.ma_token:
                     return reply(speech="Resume playback in Music Assistant.")
                 tasks.add_task(control, stream.queue, "resume")
                 return reply()
@@ -203,7 +260,7 @@ async def alexa(request: Request, tasks: BackgroundTasks):
                 }
             )
         case "AMAZON.PauseIntent" | "PlaybackController.PauseCommandIssued":
-            if stream and can_control and stream.state == "playing":
+            if stream and settings.ma_token and stream.state == "playing":
                 tasks.add_task(control, stream.queue, "pause")
             return reply({"type": "AudioPlayer.Stop"})
         case "AMAZON.StopIntent" | "AMAZON.CancelIntent":
@@ -214,7 +271,7 @@ async def alexa(request: Request, tasks: BackgroundTasks):
             | "PlaybackController.NextCommandIssued"
             | "PlaybackController.PreviousCommandIssued"
         ):
-            if stream and can_control:
+            if stream and settings.ma_token:
                 tasks.add_task(control, stream.queue, "next" if "Next" in action else "previous")
                 return reply()
             return reply(speech="Change tracks in Music Assistant.")
