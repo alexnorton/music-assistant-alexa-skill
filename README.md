@@ -161,6 +161,19 @@ start a fresh queue after a restart. Only MP3 queue URLs are supported.
 
 ## Development
 
-Run `uv run --locked python -m unittest` with Python 3.13. Tests simulate Alexa
-events and queue commands. The lockfile pins an upstream oscrypto fix for
+With Python 3.13 and uv, run these checks from the repository root.
+
+```sh
+uv run --locked ruff check
+uv run --locked ruff format --check
+uv run --locked ty check
+uv run --locked python -m unittest
+```
+
+Use `uv run ruff format` to apply formatting. The development environment includes
+the optional queue client so ty checks that integration too. Tests simulate
+Alexa events and queue commands. The lockfile pins an upstream oscrypto fix for
 OpenSSL version detection in the official ASK request verifier's dependencies.
+
+CI runs these checks and builds both Docker variants on pull requests and
+pushes to main. Dependabot checks uv, Docker and GitHub Actions weekly.
