@@ -58,6 +58,23 @@ flow URL. Exposing stop and play_media without native pause lets MA save the
 queue position, stop the Echo and issue a fresh URL on resume. The Echo and HA
 show idle while the MA queue is paused. Volume and mute go to the physical Echo.
 
+## How this differs from the prototype
+
+Both projects use Alexa's `AudioPlayer.Play` directive to hand a stream URL to
+an Echo. The [prototype](https://github.com/alams154/music-assistant-alexa-skill-prototype)
+also includes tools for setting up and managing the skill. We keep the backend
+small by relying on Home Assistant, Music Assistant and Amazon's developer console.
+
+| What the prototype provides | What we use instead |
+| --- | --- |
+| A `/setup` wizard that creates or updates the skill, builds the interaction model and enables testing through the ASK CLI | Import the [interaction model](interaction-model.json) and manage the skill in Amazon's developer console. The container needs neither Node.js nor stored ASK CLI credentials. |
+| A `/status` page that checks the skill's registration, endpoint and testing status | Check those settings in the developer console. Use container logs and HA script traces to diagnose playback. |
+| A `/devices` page for pairing Echo IDs with MA player IDs | Map each Echo ID to a speaker alias in `DEVICES`. The backend reads the MA queue ID from each staged URL, so there's no second player mapping to maintain. |
+| Playback through MA's Alexa player provider, which uses AlexaPy to send commands | MA's Home Assistant Media Players provider sends the URL to a Universal player. HA's Alexa Devices integration can open the skill automatically, or you can open it by voice. |
+| Alexa handles pause and resume directly, with optional MA forwarding for next and previous | MA saves the queue position and supplies a fresh stream on resume. With `MA_TOKEN`, the skill can also forward voice pause and resume to MA. |
+| Optional Echo Show artwork, live metadata and touch controls via Alexa Presentation Language (APL) | Use the same audio-only flow on every Echo. Browse artwork and manage the queue in MA. |
+| An optional HTTP check of the rewritten stream URL before playback | Validate the URL format locally and let the Echo fetch the audio directly. Alexa reports playback failures to the skill. |
+
 ## Setup
 
 You need an Echo, HA with [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/)
@@ -177,3 +194,7 @@ OpenSSL version detection in the official ASK request verifier's dependencies.
 
 CI runs these checks and builds both Docker variants on pull requests and
 pushes to main. Dependabot checks uv, Docker and GitHub Actions weekly.
+
+## License
+
+[MIT](LICENSE)
