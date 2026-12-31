@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.13.*"
 
 [manifest]
@@ -375,7 +375,7 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.168.4"
+version = "0.169.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -386,9 +386,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/22/6c/d99381b3fdd5762e1bde4242d4a1e104be4c5914f0f1d2acd841febc50ab/fastapi-0.168.4.tar.gz", hash = "sha256:20f79c987662b83fffef28c71b4893335f5019638e05ab99d9da7c836bed107a", size = 569264, upload-time = "2026-12-21T14:34:56.817Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/de/0b/2233c6688697f55de2e1f2db264b63b2e04b0f7674e58a0712681f1f307f/fastapi-0.169.1.tar.gz", hash = "sha256:2c3bdf812f96a5c4da374312e888acf53616422f1bd37245ad012d8fd8fb1538", size = 579435, upload-time = "2026-12-27T20:44:35.324Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/39/36/29dcafbb49f78f9aa9b421c2f3594de4490cff8e69edeb464cdf4ce4b2ae/fastapi-0.168.4-py3-none-any.whl", hash = "sha256:93a769d406576581ac037d6f4b6a16f065b6a010f4749175a11a20506cafaf66", size = 165487, upload-time = "2026-12-21T14:34:55.367Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/44/56f322228e3be06180d3576bb4fed44d6c0568aab628181b5cf58c209a5e/fastapi-0.169.1-py3-none-any.whl", hash = "sha256:36fc8b54417050d6f22dda732c604764e0a433130430019cca8b9ade5ebca995", size = 169905, upload-time = "2026-12-27T20:44:33.678Z" },
 ]
 
 [[package]]
@@ -455,20 +455,20 @@ wheels = [
 
 [[package]]
 name = "httpcore2"
-version = "2.18.2"
+version = "2.18.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "h11" },
     { name = "truststore" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b0/7d/326e14a6cefea596280dabd176cdd5c3dc81eb26e5df68105b74c6015661/httpcore2-2.18.2.tar.gz", hash = "sha256:a794e9d7aecebfa87b67cb0d1b4db07eb307ffb7775c6c95c7f9de2e7b1c791d", size = 72949, upload-time = "2026-12-23T19:01:52.039Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/da/9a/50587607177dc0b4e9dbbae00aa0d91d5a5cbbe6a8e3b1c07e83c6f63592/httpcore2-2.18.3.tar.gz", hash = "sha256:2858fe01d639a391f488c05ae5b25bf1dbda68a61ae334ec39eada14c47a16b4", size = 72980, upload-time = "2026-12-28T10:26:59.024Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/83/18/be7c49a7aa79290e42d8458b6d011d6f10f08f5d2f610fe9a35ed973cf60/httpcore2-2.18.2-py3-none-any.whl", hash = "sha256:cd1679a427a9ae15145b8c5489d38f1a2e3eaf800c6172ad5047c4eb0fececf9", size = 87423, upload-time = "2026-12-23T19:01:49.031Z" },
+    { url = "https://files.pythonhosted.org/packages/c5/20/f1cade0faad08b4936dc1aa66b0d3b1525a7d8370b5348ff79367c274f32/httpcore2-2.18.3-py3-none-any.whl", hash = "sha256:c954cda42cc5fc2b8ba7c1111135be79f063627b3b32e71c399c1b48b1d4dbc7", size = 87436, upload-time = "2026-12-28T10:26:56.362Z" },
 ]
 
 [[package]]
 name = "httpx2"
-version = "2.18.2"
+version = "2.18.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio", marker = "sys_platform != 'emscripten'" },
@@ -477,9 +477,9 @@ dependencies = [
     { name = "idna" },
     { name = "truststore", marker = "sys_platform != 'emscripten'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/87/14/df83a1a4c537d28c33ad5aaa023e3bfb8d30ba362b11786c13e3424dcf82/httpx2-2.18.2.tar.gz", hash = "sha256:2efbda213d2f2d3dc92516b7269b18f038fde2abdaaec9a57f14fa169fee22db", size = 107336, upload-time = "2026-12-23T19:01:53.317Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a3/e2/f52fcca84fc1aa4d298ab59933cd1de05ec31554d13a6a1d16b1f232056b/httpx2-2.18.3.tar.gz", hash = "sha256:be9122026a4477fca06babfa5f6f328e8c65049b40b3bd8544cf2b9cf7d3c1a0", size = 106928, upload-time = "2026-12-28T10:27:00.187Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/89/cf/47238c5b6763fb4467dd13e2b5a2c17b95bf96838280421a8f9818655c9b/httpx2-2.18.2-py3-none-any.whl", hash = "sha256:fd5a5442460e9ee9ca8c20cb8a804353a6405b53ede0deb63eecc530e357acc9", size = 100319, upload-time = "2026-12-23T19:01:50.627Z" },
+    { url = "https://files.pythonhosted.org/packages/72/40/042b447f677650e3296a3740bc7419209c7159d931c9ad033b8f98158e60/httpx2-2.18.3-py3-none-any.whl", hash = "sha256:8ea5f3a6ba1a0d6ad0f16d4de980a465e9bdeec9280d7c070489a83e08286c64", size = 99872, upload-time = "2026-12-28T10:26:57.533Z" },
 ]
 
 [[package]]
@@ -546,30 +546,30 @@ wheels = [
 
 [[package]]
 name = "music-assistant-client"
-version = "1.10.0"
+version = "1.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "music-assistant-models" },
     { name = "orjson" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/94/15/b101d636be356b4be304036ec9b98f72d039fed5bf7f5d75609dff293f0f/music_assistant_client-1.10.0.tar.gz", hash = "sha256:60487d38d269420dfbb8010a1695e06aa94f030e5600934710dc2206f97711be", size = 67967, upload-time = "2026-12-06T14:48:48.29Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/eb/db/1115f40ddd444dcd92bd5d6ab57d42ff8a1e8c15f517f45b7345da812f7f/music_assistant_client-1.12.0.tar.gz", hash = "sha256:73ee1192b1b458cda7f7aed7394c5fc19acb15678d1af8068de521f2843777b1", size = 70648, upload-time = "2026-12-24T08:30:21.501Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2f/f7/2a0f00546e1322bd158c2320cc79efb5f29a560a15cf9328fb33f7f23d14/music_assistant_client-1.10.0-py3-none-any.whl", hash = "sha256:2f69b7d13159057a7bff355fea831597a295d5157a37ab43676b74d8b8394d91", size = 61216, upload-time = "2026-12-06T14:48:47.143Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/0a/88b9c5edc2637c8a77d0f2e306a37d1034ba03ad4bf5c9158c8bb7d18a7f/music_assistant_client-1.12.0-py3-none-any.whl", hash = "sha256:be74fa4e60f684e01f99b618f0359cf53f18b73789e936e2541980b70367a31a", size = 62446, upload-time = "2026-12-24T08:30:20.171Z" },
 ]
 
 [[package]]
 name = "music-assistant-models"
-version = "1.1.259"
+version = "1.1.273"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyascii" },
     { name = "mashumaro" },
     { name = "orjson" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/11/3d/77739a2cbd7abb48f09d6e530ea75bedcd615bd98483295ed540328e8ed7/music_assistant_models-1.1.259.tar.gz", hash = "sha256:5c5ad755c684ea8d1a7e14fe1603f7ffc8978940e9e9b96b8eb1a89a27a5b239", size = 129383, upload-time = "2026-12-06T02:13:44.376Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b2/22/dcac227dfdeb843e0d7ef0e40a58caed9b532ea1ab1c3a0742eebcbb68ce/music_assistant_models-1.1.273.tar.gz", hash = "sha256:d5f69620285b74b5afa36b9377b5df22241cada294d8b159ec51c26bec7ffbef", size = 144734, upload-time = "2026-12-24T02:12:48.833Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9d/fa/5aefaf45b11c0e9c58a6d4dac6fa432db196b9a916fc8880a0c89faa4f92/music_assistant_models-1.1.259-py3-none-any.whl", hash = "sha256:4a22d34a8ec8d0e969e1fd76030625ab04bc271f9b5495c34481d90b3595ac39", size = 93749, upload-time = "2026-12-06T02:13:42.994Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/b6/ff6efb6ad1925da0d1bccf5e86a42b49453609685bec5238e396b0a7a01c/music_assistant_models-1.1.273-py3-none-any.whl", hash = "sha256:56274b318ed8b4fcb6abda12e129babf53590eb3b97e7292cf063d081dc0ed22", size = 103721, upload-time = "2026-12-24T02:12:47.54Z" },
 ]
 
 [[package]]
