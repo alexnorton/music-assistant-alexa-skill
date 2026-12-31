@@ -1,4 +1,4 @@
-FROM python:3.13-slim-trixie
+FROM python:3.15-slim-trixie
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 ARG QUEUE=false
